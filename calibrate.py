@@ -1,7 +1,6 @@
 """Click the four table corners to save calibration.json."""
 
 import argparse
-import json
 from pathlib import Path
 
 import cv2
@@ -9,11 +8,10 @@ import numpy as np
 
 import config
 from src.camera import Camera
+from src.map_transform import save_corners
+from src.render import ACCENT, DARK, TEXT
 
 WINDOW_NAME = "VisionFleet calibration"
-ACCENT = (235, 190, 40)
-DARK = (32, 24, 20)
-TEXT = (248, 246, 244)
 LABELS = ("1 far-left", "2 far-right", "3 near-right", "4 near-left")
 
 
@@ -22,14 +20,6 @@ def parse_args():
     parser.add_argument("--video", type=Path, help="use a video file instead of the webcam")
     parser.add_argument("--camera", type=int, default=config.CAMERA_INDEX)
     return parser.parse_args()
-
-
-def save_corners(points):
-    data = {
-        "frame_size": [int(config.FRAME_SIZE[0]), int(config.FRAME_SIZE[1])],
-        "corners_px": [[int(x), int(y)] for x, y in points],
-    }
-    config.CALIBRATION_PATH.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def draw_interface(frame, points, saved):
@@ -103,6 +93,8 @@ def main():
                 break
             if key == ord("r"):
                 points.clear()
+                if saved and config.CALIBRATION_PATH.exists():
+                    config.CALIBRATION_PATH.unlink()
                 saved = False
     finally:
         camera.release()

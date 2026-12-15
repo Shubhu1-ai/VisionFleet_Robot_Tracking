@@ -64,19 +64,18 @@ def main():
 
     table_map = TableMap(load_corners(), config.TABLE_WIDTH_M, config.TABLE_DEPTH_M)
     detector = Detector()
-    print(
-        "Model classes: " + ", ".join(detector.class_names),
-        flush=True,
-    )
+    print("Model classes: " + ", ".join(detector.class_names), flush=True)
     grid = OccupancyGrid(table_map.width_m, table_map.depth_m, config.CELL_SIZE_M)
     tracker = ObstacleTracker()
     rng = random.Random(config.GOAL_SEED)
     renderer = Renderer(table_map)
     fps_meter = FpsMeter()
 
-    source = args.video if args.video is not None else args.camera
+    video_mode = args.video is not None
+    source = args.video if video_mode else args.camera
     camera = Camera(source, config.FRAME_SIZE)
-    writer = open_writer(args.save, config.FRAME_SIZE, config.TARGET_FPS) if args.save else None
+    step_dt = 1.0 / camera.fps
+    writer = open_writer(args.save, config.FRAME_SIZE, camera.fps) if args.save else None
 
     fleet = None
     detections = []
@@ -88,13 +87,14 @@ def main():
 
     try:
         while target_frames is None or frame_count < target_frames:
+            loop_started = time.perf_counter()
             ok, frame = camera.read()
             if not ok:
                 break
 
             now = time.perf_counter()
-            if args.headless:
-                dt = 1.0 / config.TARGET_FPS
+            if args.headless or video_mode:
+                dt = step_dt
             else:
                 dt = min(max(now - last_tick, 0.0), 0.1)
             last_tick = now
@@ -110,7 +110,10 @@ def main():
                 grid_changed = False
 
             if fleet is None:
-                fleet = Fleet.create(config.ROBOT_COUNT, grid, rng)
+                try:
+                    fleet = Fleet.create(config.ROBOT_COUNT, grid, rng)
+                except ValueError as exc:
+                    raise SystemExit(f"VisionFleet: {exc}") from exc
             elif grid_changed:
                 fleet.replan_blocked(grid)
 
@@ -133,6 +136,10 @@ def main():
                 key = cv2.waitKey(1) & 0xFF
                 if key in (27, ord("q")):
                     break
+                if video_mode:
+                    remaining = step_dt - (time.perf_counter() - loop_started)
+                    if remaining > 0:
+                        time.sleep(remaining)
     finally:
         camera.release()
         if writer is not None:

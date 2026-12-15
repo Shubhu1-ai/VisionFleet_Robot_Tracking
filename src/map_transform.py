@@ -72,3 +72,11 @@ def load_corners(path=config.CALIBRATION_PATH):
         sy = config.FRAME_SIZE[1] / saved_size[1]
         corners = [(x * sx, y * sy) for x, y in corners]
     return tuple(corners)
+
+
+def save_corners(points, path=config.CALIBRATION_PATH):
+    data = {
+        "frame_size": [int(config.FRAME_SIZE[0]), int(config.FRAME_SIZE[1])],
+        "corners_px": [[int(x), int(y)] for x, y in points],
+    }
+    Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

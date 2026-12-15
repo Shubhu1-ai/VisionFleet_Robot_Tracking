@@ -1,6 +1,6 @@
 # VisionFleet
 
-VisionFleet turns a webcam view of a table into a small warehouse floor. Real objects on the table become round obstacles. Virtual robots drive between goals, plan routes with A* on a 10 cm grid, and replan around the detected objects. This is the stage 1 demo: one camera, four robots by default, CPU only.
+VisionFleet turns a webcam view of a table into a small warehouse floor. Real objects on the table become round obstacles. Virtual robots drive between goals, plan routes with A* on a 10 cm grid, and replan around the detected objects. Robots wait when another robot is close ahead, and they reroute or pick a new goal if the wait continues. This is the stage 1 demo: one camera, four robots by default, CPU only.
 
 ## Run
 
@@ -10,7 +10,7 @@ From `D:\Buff_AI\VisionFleet`:
 .venv\Scripts\python.exe main.py
 ```
 
-Use `--video path\to\clip.mp4` to run from a video file. Use `--camera N` to pick another camera. The first run downloads `yolo11n.pt` into the project if it is missing.
+Use `--video path\to\clip.mp4` to run from a video file at its source frame rate. Use `--camera N` to pick another camera. The first run downloads `yolo11n.pt` into the project if it is missing.
 
 ## Controls
 
@@ -25,7 +25,7 @@ Use `--video path\to\clip.mp4` to run from a video file. Use `--camera N` to pic
 ```
 
 - Use `--save output\stage1_demo.mp4` to write the annotated video.
-- On this PC: 240 frames at 1280x720, 4 robots and 3 detected obstacles. Measured **32.8 FPS** without `--save` and **28.3 FPS** with `--save`.
+- On this PC (quiet CPU): 240 frames at 1280x720, 4 robots and 3 detected obstacles. Measured **32.8 FPS** without `--save` and **28.3 FPS** with `--save`. FPS drops when other apps load the machine.
 - Detection runs every 3rd frame (`DETECT_EVERY_N_FRAMES` in `config.py`) to keep the overlay near 30 FPS. YOLO11n is trained on COCO classes; it has no `box` class, so that config entry is ignored.
 - The test clip is a static frame from a free Pexels photo by Katrin Bolovtsova (photo 6193649).
 
@@ -35,7 +35,7 @@ Use `--video path\to\clip.mp4` to run from a video file. Use `--camera N` to pic
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests cover the perspective transform, occupancy grid, A*, collision wait, and selective replanning.
+The tests cover the perspective transform and calibration, occupancy grid, detection mapping and tracking, camera FPS, A*, robot waiting and recovery, crowded-table startup, and selective replanning.
 
 ## Fresh setup
 

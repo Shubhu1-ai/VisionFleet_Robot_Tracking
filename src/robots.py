@@ -24,16 +24,14 @@ def is_ahead(
     other,
     heading=None,
     distance=config.ROBOT_WAIT_DISTANCE_M,
-    half_angle_deg=config.ROBOT_WAIT_HALF_ANGLE_DEG,
+    clearance=config.ROBOT_WAIT_LATERAL_M,
 ):
     dx = other.x - robot.x
     dy = other.y - robot.y
-    gap = math.hypot(dx, dy)
-    if gap > distance or gap < 1e-9:
-        return False
     facing = robot.heading if heading is None else heading
-    difference = abs(angle_difference(math.atan2(dy, dx), facing))
-    return difference <= math.radians(half_angle_deg)
+    forward = dx * math.cos(facing) + dy * math.sin(facing)
+    lateral = abs(-dx * math.sin(facing) + dy * math.cos(facing))
+    return 0.0 < forward <= distance and lateral <= clearance
 
 
 @dataclass
@@ -78,14 +76,14 @@ class Robot:
             return True
         return any(not grid.is_free(cell) for cell in self.path_cells[self.path_index:])
 
-    def blocker(self, robots):
+    def blocker(self, robots, heading=None):
         closest = None
         closest_gap = math.inf
         for other in robots:
             if other.robot_id == self.robot_id:
                 continue
             gap = math.hypot(other.x - self.x, other.y - self.y)
-            if gap < closest_gap and is_ahead(self, other):
+            if gap < closest_gap and is_ahead(self, other, heading=heading):
                 closest = other
                 closest_gap = gap
         return closest
@@ -127,7 +125,7 @@ class Robot:
         if abs(angle_difference(desired, self.heading)) > math.radians(20.0):
             return "turning"
 
-        if self.blocker(robots) is not None:
+        if self.blocker(robots, heading=desired) is not None:
             self.waiting = True
             self.wait_time += dt
             return "waiting"
@@ -153,7 +151,10 @@ class Fleet:
         rng = rng or random.Random(config.GOAL_SEED)
         cells = _choose_start_cells(grid, count, rng)
         if len(cells) < count:
-            raise ValueError("Not enough free cells on the table for the robots")
+            raise ValueError(
+                f"Not enough free space on the table for {count} robots. "
+                "Remove objects or lower ROBOT_COUNT in config.py."
+            )
         robots = []
         for index, cell in enumerate(cells):
             x, y = grid.cell_center(cell)
@@ -243,7 +244,11 @@ def _choose_start_cells(grid, count, rng):
     free = grid.free_cells()
     if len(free) < count:
         return []
-    for min_distance in (config.ROBOT_START_SPACING_M, 0.2, 0.0):
+    minimum_spacing = 2.0 * config.ROBOT_RADIUS_M + 0.01
+    spacings = {max(config.ROBOT_START_SPACING_M, minimum_spacing), minimum_spacing}
+    if 0.2 >= minimum_spacing:
+        spacings.add(0.2)
+    for min_distance in sorted(spacings, reverse=True):
         cells = []
         for cell in rng.sample(free, len(free)):
             cx, cy = grid.cell_center(cell)
@@ -255,4 +260,4 @@ def _choose_start_cells(grid, count, rng):
                 cells.append(cell)
                 if len(cells) == count:
                     return cells
-    return free[:count]
+    return []

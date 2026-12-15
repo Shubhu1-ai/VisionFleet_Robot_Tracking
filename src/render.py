@@ -60,7 +60,6 @@ def _pill(frame, text, x, y, scale=0.45, text_color=TEXT, bg=HUD_BG, alpha=0.82)
         thickness,
         cv2.LINE_AA,
     )
-    return width, height
 
 
 class Renderer:
@@ -71,16 +70,19 @@ class Renderer:
         self._draw_table(frame)
         self._draw_obstacles(frame, obstacles)
         self._draw_detections(frame, detections)
-        for robot in fleet.robots:
-            self._draw_goal(frame, robot)
-        for robot in fleet.robots:
-            self._draw_trail(frame, robot)
-        for robot in fleet.robots:
-            self._draw_robot(frame, robot)
+        self._draw_robots(frame, fleet.robots)
         self._draw_hud(frame, fps, len(fleet.robots), len(obstacles))
         if show_hint:
             self._draw_hint(frame)
         return frame
+
+    def _draw_robots(self, frame, robots):
+        for robot in robots:
+            self._draw_goal(frame, robot)
+        for robot in robots:
+            self._draw_trail(frame, robot)
+        for robot in robots:
+            self._draw_robot(frame, robot)
 
     def _draw_table(self, frame):
         points = np.round(self.table_map.corners_px).astype(np.int32)

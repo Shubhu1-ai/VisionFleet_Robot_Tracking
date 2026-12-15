@@ -6,8 +6,6 @@ from pathlib import Path
 
 import config
 
-os.environ.setdefault("YOLO_CONFIG_DIR", str(config.BASE_DIR / ".ultralytics"))
-
 from ultralytics import YOLO
 
 
@@ -22,6 +20,7 @@ def ensure_model(path=config.MODEL_PATH):
     path = Path(path)
     if path.exists():
         return path
+    path.parent.mkdir(parents=True, exist_ok=True)
     previous = Path.cwd()
     os.chdir(path.parent)
     try:
