@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ultralytics/
+.pip_cache/
+.tmp/
+yolo11n.pt
+*.pt
+runs/
+output/
+calibration.json
+.DS_Store
