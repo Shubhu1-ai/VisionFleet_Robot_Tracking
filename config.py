@@ -1,4 +1,4 @@
-"""VisionFleet stage 1 settings. Edit this file to tune the demo."""
+"""VisionFleet settings. Edit this file to tune the demo."""
 
 import os
 from pathlib import Path
@@ -30,6 +30,24 @@ DETECT_CLASSES = (
 CONFIDENCE_THRESHOLD = 0.4
 DETECTION_IMAGE_SIZE = 640
 DETECT_EVERY_N_FRAMES = 3
+
+# Robot markers (stage 2).
+MARKER_MODEL_PATH = BASE_DIR / "models" / "robot_markers.pt"
+DATASET_DIR = BASE_DIR / "data" / "robot_markers"
+MARKER_CLASSES = ("round_bot", "square_bot", "tri_bot")
+# BGR colors shared by the marker art, boxes and labels.
+MARKER_COLORS = {
+    "round_bot": (176, 178, 24),
+    "square_bot": (36, 138, 240),
+    "tri_bot": (220, 92, 140),
+}
+MARKER_DETECTION_CONFIDENCE = 0.15
+MARKER_DETECTION_IMAGE_SIZE = 480
+TRACK_HIGH_THRESHOLD = 0.5
+TRACK_LOW_THRESHOLD = 0.15
+TRACK_IOU_THRESHOLD = 0.25
+TRACK_SECOND_IOU_THRESHOLD = 0.20
+TRACK_BUFFER_FRAMES = 30
 
 # Table map. Corners are ordered far-left, far-right, near-right, near-left.
 TABLE_CORNERS_PX = ((140, 200), (1140, 200), (1140, 700), (140, 700))

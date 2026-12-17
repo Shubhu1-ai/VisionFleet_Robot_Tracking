@@ -1,0 +1,8 @@
+path: data/robot_markers
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: round_bot
+  1: square_bot
+  2: tri_bot

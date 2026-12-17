@@ -17,6 +17,7 @@ OBSTACLE_FILL = (64, 84, 240)
 OBSTACLE_LINE = (42, 58, 220)
 DETECTION_LINE = (225, 240, 245)
 GOAL_RADIUS = 11
+TRACK_COLORS = config.MARKER_COLORS
 
 
 def _rounded_rect(frame, x1, y1, x2, y2, radius, color, alpha):
@@ -66,12 +67,14 @@ class Renderer:
     def __init__(self, table_map):
         self.table_map = table_map
 
-    def draw(self, frame, detections, obstacles, fleet, fps, show_hint=True):
+    def draw(self, frame, detections, obstacles, fleet, fps, tracks=(), show_hint=True):
         self._draw_table(frame)
         self._draw_obstacles(frame, obstacles)
         self._draw_detections(frame, detections)
         self._draw_robots(frame, fleet.robots)
-        self._draw_hud(frame, fps, len(fleet.robots), len(obstacles))
+        self._draw_tracks(frame, tracks)
+        marker_count = sum(1 for track in tracks if track.active)
+        self._draw_hud(frame, fps, len(fleet.robots), marker_count, len(obstacles))
         if show_hint:
             self._draw_hint(frame)
         return frame
@@ -124,6 +127,22 @@ class Renderer:
             cv2.rectangle(frame, (x1, y1), (x2, y2), DETECTION_LINE, 1, cv2.LINE_AA)
             label = f"{detection.class_name} {detection.confidence:.2f}"
             _pill(frame, label, x1, y1 - 27, scale=0.43, alpha=0.86)
+
+    def _draw_tracks(self, frame, tracks):
+        height, width = frame.shape[:2]
+        for track in tracks:
+            if not track.active:
+                continue
+            x1, y1, x2, y2 = (int(round(value)) for value in track.bbox)
+            x1, x2 = max(0, min(x1, width - 1)), max(0, min(x2, width - 1))
+            y1, y2 = max(0, min(y1, height - 1)), max(0, min(y2, height - 1))
+            if x2 <= x1 or y2 <= y1:
+                continue
+            color = TRACK_COLORS.get(track.class_name, ACCENT)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), DARK, 4, cv2.LINE_AA)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2, cv2.LINE_AA)
+            label = f"#{track.track_id} {track.class_name} {track.confidence:.2f}"
+            _pill(frame, label, x1, y1 - 27, scale=0.43, text_color=color, alpha=0.88)
 
     def _draw_goal(self, frame, robot):
         if robot.goal is None:
@@ -208,9 +227,12 @@ class Renderer:
         cv2.rectangle(frame, (cx - 5, cy - 5), (cx - 2, cy + 5), color, -1, cv2.LINE_AA)
         cv2.rectangle(frame, (cx + 2, cy - 5), (cx + 5, cy + 5), color, -1, cv2.LINE_AA)
 
-    def _draw_hud(self, frame, fps, robot_count, obstacle_count):
+    def _draw_hud(self, frame, fps, robot_count, marker_count, obstacle_count):
         title = "VisionFleet"
-        stats = f"FPS {fps:4.1f}   |   Robots {robot_count}   |   Obstacles {obstacle_count}"
+        stats = (
+            f"FPS {fps:4.1f}   |   Robots {robot_count}   |   "
+            f"Markers {marker_count}   |   Obstacles {obstacle_count}"
+        )
         title_font = cv2.FONT_HERSHEY_DUPLEX
         stats_font = cv2.FONT_HERSHEY_SIMPLEX
         title_width = cv2.getTextSize(title, title_font, 0.78, 2)[0][0]

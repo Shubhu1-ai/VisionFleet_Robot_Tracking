@@ -7,7 +7,9 @@ __pycache__/
 .tmp/
 yolo11n.pt
 *.pt
+!models/robot_markers.pt
 runs/
 output/
+*.cache
 calibration.json
 .DS_Store

@@ -38,9 +38,20 @@ class Detector:
         model_path=config.MODEL_PATH,
         confidence=config.CONFIDENCE_THRESHOLD,
         classes=config.DETECT_CLASSES,
+        image_size=config.DETECTION_IMAGE_SIZE,
+        download=True,
     ):
-        self.model_path = ensure_model(model_path)
+        if download:
+            self.model_path = ensure_model(model_path)
+        else:
+            self.model_path = Path(model_path)
+            if not self.model_path.exists():
+                raise FileNotFoundError(
+                    f"Model weights not found: {self.model_path}. "
+                    "Run scripts/train_detector.py to create them."
+                )
         self.confidence = confidence
+        self.image_size = image_size
         self._model = YOLO(str(self.model_path))
         names = self._model.names
         self._class_ids = [index for index, name in names.items() if name in classes]
@@ -51,7 +62,7 @@ class Detector:
             frame,
             conf=self.confidence,
             classes=self._class_ids,
-            imgsz=config.DETECTION_IMAGE_SIZE,
+            imgsz=self.image_size,
             device="cpu",
             verbose=False,
         )

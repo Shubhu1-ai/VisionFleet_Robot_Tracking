@@ -9,6 +9,7 @@ import time
 import cv2
 
 import config
+from src.byte_track import ByteTracker
 from src.camera import Camera
 from src.detector import Detector
 from src.map_transform import TableMap, load_corners
@@ -34,7 +35,7 @@ class FpsMeter:
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="VisionFleet stage 1 demo")
+    parser = argparse.ArgumentParser(description="VisionFleet demo")
     parser.add_argument("--video", type=Path, help="use a video file instead of the webcam")
     parser.add_argument("--camera", type=int, default=config.CAMERA_INDEX, help="camera index")
     parser.add_argument("--headless", action="store_true", help="run without a window")
@@ -64,9 +65,18 @@ def main():
 
     table_map = TableMap(load_corners(), config.TABLE_WIDTH_M, config.TABLE_DEPTH_M)
     detector = Detector()
-    print("Model classes: " + ", ".join(detector.class_names), flush=True)
+    marker_detector = Detector(
+        model_path=config.MARKER_MODEL_PATH,
+        confidence=config.MARKER_DETECTION_CONFIDENCE,
+        classes=config.MARKER_CLASSES,
+        image_size=config.MARKER_DETECTION_IMAGE_SIZE,
+        download=False,
+    )
+    print("Obstacle classes: " + ", ".join(detector.class_names), flush=True)
+    print("Marker classes: " + ", ".join(marker_detector.class_names), flush=True)
     grid = OccupancyGrid(table_map.width_m, table_map.depth_m, config.CELL_SIZE_M)
     tracker = ObstacleTracker()
+    marker_tracker = ByteTracker()
     rng = random.Random(config.GOAL_SEED)
     renderer = Renderer(table_map)
     fps_meter = FpsMeter()
@@ -80,6 +90,8 @@ def main():
     fleet = None
     detections = []
     obstacles = []
+    tracks = []
+    seen_markers = {}
     frame_count = 0
     target_frames = args.max_frames
     started = time.perf_counter()
@@ -109,6 +121,12 @@ def main():
             else:
                 grid_changed = False
 
+            marker_detections = marker_detector.detect(frame)
+            tracks = marker_tracker.update(marker_detections)
+            for track in tracks:
+                if track.active:
+                    seen_markers.setdefault(track.track_id, track.class_name)
+
             if fleet is None:
                 try:
                     fleet = Fleet.create(config.ROBOT_COUNT, grid, rng)
@@ -125,6 +143,7 @@ def main():
                 obstacles,
                 fleet,
                 fps,
+                tracks=tracks,
                 show_hint=not args.headless,
             )
             frame_count += 1
@@ -149,10 +168,15 @@ def main():
 
     elapsed = time.perf_counter() - started
     if frame_count > 0:
+        marker_total = sum(1 for track in tracks if track.active)
+        marker_ids = ", ".join(
+            f"#{track_id} {name}" for track_id, name in sorted(seen_markers.items())
+        ) or "none"
         print(
             f"Frames: {frame_count} | Wall clock: {elapsed:.2f} s | "
             f"Average FPS: {frame_count / elapsed:.1f} | "
-            f"Robots: {len(fleet.robots) if fleet else 0} | Obstacles: {len(obstacles)}"
+            f"Robots: {len(fleet.robots) if fleet else 0} | Obstacles: {len(obstacles)} | "
+            f"Markers: {marker_total} active, {len(seen_markers)} seen ({marker_ids})"
         )
     else:
         print("No frames processed.")
