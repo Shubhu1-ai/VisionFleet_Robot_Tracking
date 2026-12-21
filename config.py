@@ -10,6 +10,8 @@ CALIBRATION_PATH = BASE_DIR / "calibration.json"
 
 # Keep Ultralytics settings inside the project.
 os.environ.setdefault("YOLO_CONFIG_DIR", str(BASE_DIR / ".ultralytics"))
+# Ultralytics defaults OMP_NUM_THREADS to 1; use four threads for CPU inference.
+os.environ.setdefault("OMP_NUM_THREADS", "4")
 
 # Camera and display.
 CAMERA_INDEX = 0

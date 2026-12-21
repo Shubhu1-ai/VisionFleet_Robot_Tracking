@@ -20,7 +20,7 @@ GOAL_RADIUS = 11
 TRACK_COLORS = config.MARKER_COLORS
 
 
-def _rounded_rect(frame, x1, y1, x2, y2, radius, color, alpha):
+def rounded_rect(frame, x1, y1, x2, y2, radius, color, alpha):
     height, width = frame.shape[:2]
     x1, y1 = max(0, x1), max(0, y1)
     x2, y2 = min(width, x2), min(height, y2)
@@ -41,7 +41,7 @@ def _rounded_rect(frame, x1, y1, x2, y2, radius, color, alpha):
     frame[y1:y2, x1:x2] = cv2.addWeighted(panel, alpha, roi, 1.0 - alpha, 0.0)
 
 
-def _pill(frame, text, x, y, scale=0.45, text_color=TEXT, bg=HUD_BG, alpha=0.82):
+def pill(frame, text, x, y, scale=0.45, text_color=TEXT, bg=HUD_BG, alpha=0.82):
     font = cv2.FONT_HERSHEY_SIMPLEX
     thickness = 1
     (text_width, text_height), _ = cv2.getTextSize(text, font, scale, thickness)
@@ -50,7 +50,7 @@ def _pill(frame, text, x, y, scale=0.45, text_color=TEXT, bg=HUD_BG, alpha=0.82)
     height = text_height + 2 * pad_y
     x = max(4, min(x, frame.shape[1] - width - 4))
     y = max(4, min(y, frame.shape[0] - height - 4))
-    _rounded_rect(frame, x, y, x + width, y + height, 6, bg, alpha)
+    rounded_rect(frame, x, y, x + width, y + height, 6, bg, alpha)
     cv2.putText(
         frame,
         text,
@@ -97,7 +97,7 @@ class Renderer:
         label = (
             f"TABLE  {self.table_map.width_m:.1f} x {self.table_map.depth_m:.1f} m"
         )
-        _pill(frame, label, int(points[0][0]), int(points[0][1]) - 30, scale=0.44)
+        pill(frame, label, int(points[0][0]), int(points[0][1]) - 30, scale=0.44)
 
     def _draw_obstacles(self, frame, obstacles):
         if not obstacles:
@@ -126,7 +126,7 @@ class Renderer:
             cv2.rectangle(frame, (x1, y1), (x2, y2), DARK, 3, cv2.LINE_AA)
             cv2.rectangle(frame, (x1, y1), (x2, y2), DETECTION_LINE, 1, cv2.LINE_AA)
             label = f"{detection.class_name} {detection.confidence:.2f}"
-            _pill(frame, label, x1, y1 - 27, scale=0.43, alpha=0.86)
+            pill(frame, label, x1, y1 - 27, scale=0.43, alpha=0.86)
 
     def _draw_tracks(self, frame, tracks):
         height, width = frame.shape[:2]
@@ -142,7 +142,7 @@ class Renderer:
             cv2.rectangle(frame, (x1, y1), (x2, y2), DARK, 4, cv2.LINE_AA)
             cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2, cv2.LINE_AA)
             label = f"#{track.track_id} {track.class_name} {track.confidence:.2f}"
-            _pill(frame, label, x1, y1 - 27, scale=0.43, text_color=color, alpha=0.88)
+            pill(frame, label, x1, y1 - 27, scale=0.43, text_color=color, alpha=0.88)
 
     def _draw_goal(self, frame, robot):
         if robot.goal is None:
@@ -223,7 +223,7 @@ class Renderer:
 
     @staticmethod
     def _draw_wait_badge(frame, cx, cy, color):
-        _rounded_rect(frame, cx - 13, cy - 10, cx + 13, cy + 10, 6, HUD_BG, 0.88)
+        rounded_rect(frame, cx - 13, cy - 10, cx + 13, cy + 10, 6, HUD_BG, 0.88)
         cv2.rectangle(frame, (cx - 5, cy - 5), (cx - 2, cy + 5), color, -1, cv2.LINE_AA)
         cv2.rectangle(frame, (cx + 2, cy - 5), (cx + 5, cy + 5), color, -1, cv2.LINE_AA)
 
@@ -238,11 +238,11 @@ class Renderer:
         title_width = cv2.getTextSize(title, title_font, 0.78, 2)[0][0]
         stats_width = cv2.getTextSize(stats, stats_font, 0.55, 1)[0][0]
         panel_width = max(title_width + 40, stats_width) + 66
-        _rounded_rect(frame, 20, 18, 20 + panel_width, 100, 14, HUD_BG, 0.80)
+        rounded_rect(frame, 20, 18, 20 + panel_width, 100, 14, HUD_BG, 0.80)
         cv2.circle(frame, (42, 47), 5, ACCENT, -1, cv2.LINE_AA)
         cv2.putText(frame, title, (56, 54), title_font, 0.78, TEXT, 2, cv2.LINE_AA)
         cv2.putText(frame, stats, (38, 84), stats_font, 0.55, MUTED, 1, cv2.LINE_AA)
 
     @staticmethod
     def _draw_hint(frame):
-        _pill(frame, "Q / ESC: quit", 20, frame.shape[0] - 42, scale=0.45, alpha=0.72)
+        pill(frame, "Q / ESC: quit", 20, frame.shape[0] - 42, scale=0.45, alpha=0.72)
